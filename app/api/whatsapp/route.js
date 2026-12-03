@@ -1,7 +1,7 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { admin } from '@/lib/supabaseAdmin';
 import { responder } from '@/lib/agent';
-import { enviarTexto, enviarImagen, marcarLeido, firmaValida } from '@/lib/whatsapp';
+import { enviarTexto, enviarImagen, marcarLeido, firmaValida, mensajesEntrantes, usaKapso, whatsappConfigurado } from '@/lib/whatsapp';
 import { bs } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +10,7 @@ export const maxDuration = 60;
 // Meta llama a este GET una sola vez para verificar el webhook
 export async function GET(req) {
   const p = new URL(req.url).searchParams;
-  if (p.get('hub.mode') === 'subscribe' && p.get('hub.verify_token') === process.env.WHATSAPP_VERIFY_TOKEN) {
+  if (!usaKapso() && process.env.WHATSAPP_VERIFY_TOKEN && p.get('hub.mode') === 'subscribe' && p.get('hub.verify_token') === process.env.WHATSAPP_VERIFY_TOKEN) {
     return new Response(p.get('hub.challenge') || '', { status: 200 });
   }
   return new Response('Token inválido', { status: 403 });
@@ -18,23 +18,29 @@ export async function GET(req) {
 
 // Cada mensaje que llega a tu número de WhatsApp entra por aquí
 export async function POST(req) {
-  const raw = await req.text();
-  if (!firmaValida(raw, req.headers.get('x-hub-signature-256'))) {
+  const raw = Buffer.from(await req.arrayBuffer());
+  if (!firmaValida(raw, req.headers)) {
     return new Response('Firma inválida', { status: 401 });
   }
-  let body;
-  try { body = JSON.parse(raw); } catch { return NextResponse.json({ ok: true }); }
-
-  const tareas = [];
-  for (const entry of body.entry || []) {
-    for (const change of entry.changes || []) {
-      const v = change.value || {};
-      const perfiles = {};
-      for (const c of v.contacts || []) perfiles[c.wa_id] = c.profile && c.profile.name;
-      for (const m of v.messages || []) tareas.push(procesar(m, perfiles[m.from]));
-    }
+  if (usaKapso() && !whatsappConfigurado()) {
+    return new Response('WhatsApp no configurado', { status: 503 });
   }
-  await Promise.allSettled(tareas);
+  let body;
+  try { body = JSON.parse(raw.toString('utf8')); } catch {
+    return new Response('JSON inválido', { status: 400 });
+  }
+  const mensajes = mensajesEntrantes(body);
+  if (usaKapso() && mensajes.length) {
+    // Kapso requiere acuse rápido. El agente continúa con el contexto del Worker.
+    after(async () => {
+      for (const { mensaje, nombre } of mensajes) {
+        await procesar(mensaje, nombre).catch(error =>
+          console.error('Error procesando mensaje de Kapso:', error.code || error.name));
+      }
+    });
+  } else {
+    await Promise.allSettled(mensajes.map(({ mensaje, nombre }) => procesar(mensaje, nombre)));
+  }
   return NextResponse.json({ ok: true });
 }
 
@@ -57,7 +63,8 @@ async function procesar(m, nombrePerfil) {
 
   // 2) Guardar el mensaje (si ya existe, es un reintento de Meta: ignorar)
   const { error: dup } = await db.from('messages').insert({ telefono: tel, rol: 'cliente', texto, wa_id: m.id });
-  if (dup) return;
+  if (dup?.code === '23505') return;
+  if (dup) throw dup;
   marcarLeido(m.id).catch(() => {});
 
   // 3) Cliente (crear si es nuevo) y ubicación
@@ -65,7 +72,12 @@ async function procesar(m, nombrePerfil) {
   if (!cliente) {
     const { data } = await db.from('customers').insert({ telefono: tel, nombre: nombrePerfil || null }).select().single();
     cliente = data;
+    if (!cliente) {
+      const existente = await db.from('customers').select('*').eq('telefono', tel).maybeSingle();
+      cliente = existente.data;
+    }
   }
+  if (!cliente) return;
   if (ubicacion) {
     const { data } = await db.from('customers').update(ubicacion).eq('id', cliente.id).select().single();
     cliente = data;
@@ -73,7 +85,8 @@ async function procesar(m, nombrePerfil) {
 
   // 4) Si una persona está atendiendo o el agente está apagado, no responder
   const { data: settings } = await db.from('settings').select('agente_activo').eq('id', 1).single();
-  if (cliente.escalado || (settings && settings.agente_activo === false)) return;
+  if (!cliente || cliente.escalado || settings?.agente_activo === false) return;
+  if (usaKapso() && settings?.agente_activo !== true) return;
 
   // 5) Respuesta del agente
   let r;
@@ -84,13 +97,13 @@ async function procesar(m, nombrePerfil) {
     r = { texto: 'Disculpa, tuve un problema técnico 🙏 En un momento te atiende una persona del local.' };
     await db.from('customers').update({ escalado: true, escalado_motivo: 'Error técnico del agente' }).eq('id', cliente.id);
   }
-  if (r.texto) {
-    await enviarTexto(tel, r.texto);
+  if (r.texto && await enviarTexto(tel, r.texto)) {
     await db.from('messages').insert({ telefono: tel, rol: 'agente', texto: r.texto });
   }
   if (r.enviarQR && r.settings && r.settings.qr_imagen_url) {
     const caption = `QR de pago · Pedido #${r.enviarQR.id} · Total ${bs(r.enviarQR.total)}`;
-    await enviarImagen(tel, r.settings.qr_imagen_url, caption);
-    await db.from('messages').insert({ telefono: tel, rol: 'sistema', texto: '[Imagen del QR enviada] ' + caption });
+    if (await enviarImagen(tel, r.settings.qr_imagen_url, caption)) {
+      await db.from('messages').insert({ telefono: tel, rol: 'sistema', texto: '[Imagen del QR enviada] ' + caption });
+    }
   }
 }
