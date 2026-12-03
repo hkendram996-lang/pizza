@@ -47,6 +47,7 @@ export default function Pedidos() {
     try {
       const r = await accion(nombre, { orderId, ...extra });
       if (nombre === 'listo' && r.asignados && r.asignados.length) toast('🛵 Repartidor asignado al pedido #' + r.asignados.join(', #'));
+      else if (nombre === 'listo' && r.oferta) toast('Buscando motorizado disponible');
       else if (nombre === 'listo') toast('Listo. Se asignará cuando haya un repartidor libre');
     } catch (e) { toast('⚠️ ' + e.message); }
   }
@@ -64,7 +65,12 @@ export default function Pedidos() {
     else if (o.estado === 'cocina') act = <button className="btn sm" onClick={e => { e.stopPropagation(); hacer('listo', o.id); }}>Listo</button>;
     else if (o.estado === 'listo' && o.mesa && !o.pagado) act = <button className="btn sm ok" onClick={e => { e.stopPropagation(); hacer('servir', o.id); }}>Servido</button>;
     else if (o.estado === 'listo' && o.tipo === 'mostrador') act = <button className="btn sm ok" onClick={e => { e.stopPropagation(); hacer('entregar', o.id); }}>Entregar</button>;
-    else if (o.estado === 'listo') act = <span className="since">Esperando repartidor</span>;
+    else if (o.estado === 'listo') {
+      const vencido = o.oferta_reparto_hasta && !o.rider_id && Date.parse(o.oferta_reparto_hasta) <= Date.now();
+      act = vencido
+        ? <a className="btn sm" href="/panel/delivery">Sin aceptación · Asignar</a>
+        : <span className="since">{o.oferta_reparto_hasta && !o.rider_id ? 'Buscando motorizado' : 'Esperando repartidor'}</span>;
+    }
     else if (o.estado === 'camino') act = <span className="since">🛵 {r ? r.nombre : ''}{r && etaMin(r, o) ? ' · ~' + etaMin(r, o) + ' min' : ''}</span>;
     else if (o.estado === 'entregado') act = <span className="since">{o.tipo === 'delivery' ? minutos(o.created_at, o.entregado_at) + ' min' : ''}</span>;
     return (
