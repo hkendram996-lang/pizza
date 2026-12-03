@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
 import { DatosProvider, useDatos } from '@/components/Datos';
+import './panel.css';
 
 const ICONOS = {
   '': '<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -75,6 +76,17 @@ function Marco({ perfil, children }) {
   const { orders, settings, escalados } = useDatos();
   const actual = path.replace(/^\/panel\/?/, '').split('/')[0];
   const permitido = MENU.find(m => m[0] === actual);
+  const [plegado, setPlegado] = useState(false);
+  const [menuMovil, setMenuMovil] = useState(false);
+
+  useEffect(() => {
+    setPlegado(localStorage.getItem('manechi-navegacion-plegada') === 'true');
+  }, []);
+
+  function plegar() {
+    localStorage.setItem('manechi-navegacion-plegada', String(!plegado));
+    setPlegado(!plegado);
+  }
 
   useEffect(() => {
     if (permitido && !permitido[2].includes(perfil.rol)) router.replace(perfil.rol === 'cocina' ? '/panel/cocina' : '/panel');
@@ -93,17 +105,24 @@ function Marco({ perfil, children }) {
   const on = settings ? settings.agente_activo : false;
 
   return (
-    <div className="app">
-      <aside>
+    <div className={'app panel-app' + (plegado ? ' panel-plegado' : '') + (menuMovil ? ' panel-menu-abierto' : '')}>
+      <aside onKeyDown={e => { if (e.key === 'Escape') setMenuMovil(false); }}>
         <div className="brand">
           <div className="logo">🍕</div>
-          <div><b>{settings ? settings.nombre_negocio : 'Pizzería'}</b><small>Panel de gestión</small></div>
+          <div className="nombre-panel"><b>{settings?.nombre_negocio || 'Manechi Pizzería'}</b><small>{permitido?.[1]}</small></div>
+          <button type="button" className="boton-panel plegar-panel" aria-controls="panel-nav" aria-expanded={!plegado}
+            aria-label={plegado ? 'Expandir navegación' : 'Plegar navegación'} onClick={plegar}>
+            <span aria-hidden="true">{plegado ? '›' : '‹'}</span>
+          </button>
+          <button type="button" className="boton-panel menu-panel" aria-controls="panel-nav" aria-expanded={menuMovil}
+            onClick={() => setMenuMovil(!menuMovil)}>{menuMovil ? 'Cerrar menú' : 'Menú'}</button>
         </div>
-        <nav>
+        <nav id="panel-nav" aria-label="Navegación del panel">
           {MENU.filter(m => m[2].includes(perfil.rol)).map(([k, l]) => (
-            <Link key={k} href={'/panel' + (k ? '/' + k : '')} className={actual === k ? 'on' : ''}>
+            <Link key={k} href={'/panel' + (k ? '/' + k : '')} className={actual === k ? 'on' : ''} data-principal={['', 'pedidos', 'cocina', 'caja'].includes(k)}
+              aria-current={actual === k ? 'page' : undefined} title={l} onClick={() => setMenuMovil(false)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: ICONOS[k] }} />
-              {l}
+              <span className="nav-etiqueta">{l}</span>
               {cnt[k] ? <span className="b">{cnt[k]}</span> : null}
             </Link>
           ))}
@@ -111,7 +130,7 @@ function Marco({ perfil, children }) {
         <div className="agentbox">
           <div className="row" style={{ justifyContent: 'space-between' }}>
             <span><span className={'dot' + (on ? '' : ' off')} />Agente IA</span>
-            <button className={'switch' + (on ? ' on' : '')} onClick={toggleAgente} title={perfil.rol === 'admin' ? 'Encender / apagar' : 'Solo el administrador'} aria-label="Agente IA" />
+            <button className={'switch' + (on ? ' on' : '')} onClick={toggleAgente} title={perfil.rol === 'admin' ? 'Encender / apagar' : 'Solo el administrador'} aria-label="Agente IA" role="switch" aria-checked={on} disabled={perfil.rol !== 'admin' || !settings} />
           </div>
           <div>{on ? 'Atendiendo WhatsApp' : 'Pausado: responde una persona'}</div>
           <div className="userbox">

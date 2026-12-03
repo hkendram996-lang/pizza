@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDatos, useReloj, useToast } from '@/components/Datos';
 import { Header, Canal, Modal } from '@/components/UI';
 import Chat from '@/components/Chat';
@@ -13,11 +13,26 @@ export default function Pedidos() {
   const [sel, setSel] = useState(null);
   const [telChat, setTelChat] = useState(null);
   const [nuevo, setNuevo] = useState(false);
+  const [estadoMovil, setEstadoMovil] = useState('nuevo');
+  const detalleRef = useRef(null);
+
+  function abrirDetalle(id, telefono = null) {
+    setSel(id);
+    setTelChat(telefono);
+  }
+
+  useEffect(() => {
+    if ((sel !== null || telChat) && window.matchMedia('(max-width: 860px)').matches) {
+      detalleRef.current?.focus({ preventScroll: true });
+      detalleRef.current?.scrollIntoView({ block: 'start' });
+    }
+  }, [sel, telChat]);
   const { toast, Toasts } = useToast();
 
   useEffect(() => {
-    const tel = new URLSearchParams(window.location.search).get('tel');
-    if (tel) setTelChat(tel);
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('tel')) setTelChat(params.get('tel'));
+    if (params.get('nuevo') === '1') setNuevo(true);
   }, []);
 
   const pedido = orders.find(o => o.id === sel);
@@ -53,8 +68,9 @@ export default function Pedidos() {
     else if (o.estado === 'camino') act = <span className="since">🛵 {r ? r.nombre : ''}{r && etaMin(r, o) ? ' · ~' + etaMin(r, o) + ' min' : ''}</span>;
     else if (o.estado === 'entregado') act = <span className="since">{o.tipo === 'delivery' ? minutos(o.created_at, o.entregado_at) + ' min' : ''}</span>;
     return (
-      <div className={'oc' + (sel === o.id ? ' sel' : '')} onClick={() => { setSel(o.id); setTelChat(null); }}>
-        <div className="h"><b>#{o.id}</b><span className="since">{since(o.created_at)}</span></div>
+      <div className={'oc' + (sel === o.id ? ' sel' : '')} onClick={() => abrirDetalle(o.id)}>
+        <div className="h"><button type="button" className="numero-pedido" aria-label={'Ver pedido #' + o.id}
+          onClick={() => abrirDetalle(o.id)}>#{o.id}</button><span className="since">{since(o.created_at)}</span></div>
         <div className="chips">
           <Canal c={o.canal} />
           {o.ia && <span className="chip ia">IA</span>}
@@ -77,31 +93,40 @@ export default function Pedidos() {
           <h3>🙋 Clientes esperando a una persona</h3>
           <div className="row">
             {escalados.map(c => (
-              <button key={c.id} className="btn sm" onClick={() => { setTelChat(c.telefono); setSel(null); }}>
+              <button key={c.id} className="btn sm" onClick={() => abrirDetalle(null, c.telefono)}>
                 {c.nombre || c.telefono} — {c.escalado_motivo}
               </button>
             ))}
           </div>
         </div>
       )}
-      <div className="split">
-        <div className="kanban">
+      <div className="tabs estados-movil" role="group" aria-label="Filtrar pedidos por estado">
+        {ESTADOS.map(([estado, etiqueta]) => (
+          <button key={estado} type="button" aria-pressed={estadoMovil === estado}
+            className={estadoMovil === estado ? 'on' : ''} onClick={() => setEstadoMovil(estado)}>
+            {etiqueta} · {orders.filter(o => o.estado === estado).length}
+          </button>
+        ))}
+      </div>
+      <div className={'split pedidos-layout' + (pedido || tel ? ' con-detalle' : '')}>
+        <div className="kanban pedidos-tablero">
           {ESTADOS.map(([e, l]) => {
             let lista = orders.filter(o => o.estado === e);
             const total = lista.length;
             if (e === 'entregado') lista = lista.slice(-8).reverse();
             return (
-              <div key={e} className="col">
+              <div key={e} className="col" data-estado-visible={estadoMovil === e}>
                 <h4>{l}<span>{total}</span></h4>
                 {lista.length ? lista.map(o => <Tarjeta key={o.id} o={o} />) : <div className="empty">Sin pedidos</div>}
               </div>
             );
           })}
         </div>
-        <div className="card" style={{ position: 'sticky', top: 16 }}>
-          {pedido ? <Detalle o={pedido} hacer={hacer} /> : telChat ? <h3>Conversación · {telChat}</h3> : <div className="empty">Selecciona un pedido para ver el detalle y la conversación</div>}
+        {(pedido || tel) && <section className="card detalle-pedido" ref={detalleRef} tabIndex={-1} aria-label="Detalle del pedido">
+          <button type="button" className="btn sm cerrar-detalle" onClick={() => abrirDetalle(null)}>Cerrar detalle</button>
+          {pedido ? <Detalle o={pedido} hacer={hacer} /> : <h3>Conversación · {telChat}</h3>}
           {tel && <><h3 style={{ marginTop: 18 }}>💬 WhatsApp</h3><Chat telefono={tel} cliente={cliente} /></>}
-        </div>
+        </section>}
       </div>
       {nuevo && <NuevoPedido productos={products.filter(p => p.activo)} modifiers={modifiers} cerrar={() => setNuevo(false)} toast={toast} />}
       <Toasts />
