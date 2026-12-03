@@ -189,3 +189,25 @@ Cuando el dueño termine de vincular Manechi en coexistencia:
 Las pruebas del transporte se ejecutan con `node --test tests/kapso.test.mjs`.
 El modo directo de Meta sigue disponible con `WHATSAPP_PROVIDER=meta` y
 requiere `WHATSAPP_APP_SECRET` para validar las solicitudes entrantes.
+
+### Piloto con motorizados externos
+
+1. Aplicar `supabase/piloto-reparto.sql` en la base de prueba. La migración
+   agrega los datos de oferta y una función que acepta cada pedido una vez.
+2. En Cloudflare, configurar `REPARTO_REPARTIDORES` con los IDs autorizados
+   separados por comas y `REPARTO_PAGO_BS` con el pago acordado por viaje.
+   Configurar `REPARTO_PUSH_PUBLICA`, `REPARTO_PUSH_PRIVADA` y
+   `REPARTO_PUSH_CONTACTO` (por ejemplo, `mailto:soporte@example.com`).
+   Guardar la clave privada como secreto y mantener el mismo par de claves
+   mientras existan suscripciones activas.
+3. Activar `REPARTO_PILOTO=true` en el entorno de prueba. En este modo el
+   despacho anticipado queda pausado: los pedidos delivery pagados por QR
+   sin asignar se ofrecen al marcar **Listo**, los demás se asignan en caja.
+4. En dos celulares, entrar a **Repartidor**, guardar la web en la pantalla
+   de inicio, pulsar **Activar avisos** y ponerse disponibles.
+5. Con ambos teléfonos bloqueados, marcar como listo un pedido de prueba
+   pagado por QR. Verificar el aviso, aceptación única y apertura de la
+   entrega. Con otro pedido, esperar 90 segundos y verificar **Sin
+   aceptación · Asignar** en Pedidos.
+
+Para volver al despacho anticipado, dejar `REPARTO_PILOTO` desactivado.

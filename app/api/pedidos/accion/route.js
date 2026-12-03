@@ -1,7 +1,8 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { admin, requireStaff } from '@/lib/supabaseAdmin';
 import { notificarPedido } from '@/lib/notificar';
 import { ORIGENES_LOCAL } from '@/lib/format';
+import { avisarOferta, pilotoReparto } from '@/lib/repartoPush';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +12,7 @@ const ids = data => (data || []).map(x => (typeof x === 'object' ? Object.values
 
 // Despacho inteligente: llama al repartidor antes de que la pizza salga del horno
 async function asignar() {
+  if (pilotoReparto()) return [];
   const { data, error } = await admin().rpc('despachar');
   if (error) throw error;
   return ids(data);
@@ -47,6 +49,23 @@ export async function POST(req) {
         return NextResponse.json({ ok: true });
       }
       case 'listo': {
+        if (!['admin', 'cajero', 'cocina'].includes(staff.rol)) return err('Sin acceso', 403);
+        const piloto = pilotoReparto();
+        if (piloto) {
+          // Publicar la oferta y marcar Listo en la misma escritura.
+          const { data: oferta, error } = await db.from('orders').update({
+            estado: 'listo', oferta_reparto_hasta: new Date(Date.now() + 90000).toISOString(),
+            oferta_reparto_pago: piloto.pago,
+          }).eq('id', orderId).eq('estado', 'cocina').eq('tipo', 'delivery')
+            .eq('metodo_pago', 'QR').eq('pagado', true).is('rider_id', null)
+            .select('id, oferta_reparto_hasta').maybeSingle();
+          if (error) throw error;
+          if (oferta) {
+            after(() => avisarOferta(db, piloto, oferta).catch(error =>
+              console.error('No se pudo avisar del reparto:', error.code || error.name)));
+            return NextResponse.json({ ok: true, oferta: true, asignados: [] });
+          }
+        }
         const { data, error } = await db.from('orders').update({ estado: 'listo' })
           .eq('id', orderId).eq('estado', 'cocina').select().single();
         if (error || !data) return err('El pedido ya no está en cocina');

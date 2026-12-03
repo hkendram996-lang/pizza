@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { supabase, accion } from '@/lib/supabaseClient';
 import { bs, itemsTxt, distanciaKm, faltaMin } from '@/lib/format';
 import { alerta, desbloquear, pantallaEncendida } from '@/lib/sonido';
+import OfertasReparto from './OfertasReparto';
 
 // App del repartidor: se abre en el celular, comparte el GPS y muestra sus pedidos
 export default function Repartidor() {
@@ -149,6 +150,8 @@ export default function Repartidor() {
         </div>
         {conectado && <div className="mute" style={{ fontSize: 12, marginTop: 6 }}>🔔 Deja esta pantalla abierta: suena y vibra cuando te toca un pedido.</div>}
       </div>
+
+      {perfil.rol === 'repartidor' && <OfertasReparto rider={rider} alAceptar={() => cargar(perfil.id)} />}
 
       {porRecoger.length > 0 && (
         <div className="card" style={{ marginBottom: 14, borderLeft: '5px solid var(--amber)' }}>
