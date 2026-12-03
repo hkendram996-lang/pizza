@@ -1,0 +1,57 @@
+.panel-app{grid-template-columns:224px minmax(0,1fr)}
+.panel-app aside{overflow-y:auto;height:100dvh}
+.panel-app .brand{position:relative}
+.panel-app .nombre-panel{min-width:0;overflow-wrap:anywhere}
+.boton-panel{color:#f4ece2;background:#2b3a2d;border:1px solid #4b6050;border-radius:8px;min-height:36px}
+.plegar-panel{position:absolute;right:8px;bottom:0;width:28px;font-size:23px;line-height:1}
+.menu-panel{display:none}
+.panel-app nav a:focus-visible,.boton-panel:focus-visible{outline:2px solid #f4c98e;outline-offset:-2px}
+.panel-plegado{grid-template-columns:72px minmax(0,1fr)}
+.panel-plegado .brand{justify-content:center;padding:2px 0 42px}
+.panel-plegado .plegar-panel{left:50%;right:auto;transform:translateX(-50%)}
+.panel-plegado .nombre-panel,.panel-plegado .agentbox{display:none}
+.panel-plegado nav a{position:relative;justify-content:center;padding:12px}
+.panel-plegado .nav-etiqueta{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.panel-plegado nav a .b{position:absolute;top:1px;right:2px;min-width:14px;line-height:14px;padding:0 3px;font-size:10px}
+
+.inicio-rapido{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.inicio-rapido a{text-decoration:none}
+.personalizar-inicio{margin-left:auto}
+.personalizar-inicio summary{cursor:pointer}
+.personalizar-inicio fieldset{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 0;border:1px solid var(--line);border-radius:8px}
+.personalizar-inicio label{display:flex;align-items:center;gap:5px}
+.inicio-detalles{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
+.inicio-detalles.sin-mapa{grid-template-columns:minmax(0,1fr)}
+.estados-movil{display:none}
+.pedidos-layout{grid-template-columns:minmax(0,1fr)}
+.pedidos-layout.con-detalle{grid-template-columns:minmax(0,1fr) minmax(280px,340px)}
+.detalle-pedido{position:sticky;top:16px;min-width:0}
+.cerrar-detalle{margin-bottom:12px}
+.numero-pedido{background:none;border:0;padding:4px 0;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+@media(max-width:1100px){
+  .pedidos-layout.con-detalle{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:860px){
+  .panel-app aside{display:contents}
+  .panel-app .brand{position:sticky;justify-content:flex-start;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top))}
+  .panel-app .nombre-panel{display:block}
+  .panel-app .brand small{display:block;color:#d9cfc2}
+  .panel-app .plegar-panel{display:none}
+  .panel-app .menu-panel{display:block;margin-left:auto;padding:0 10px;flex:none}
+  .panel-app nav a{min-height:44px;flex:1 1 0;padding:5px 2px}
+  .panel-app .nav-etiqueta{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
+  .panel-app nav a[data-principal="false"]{display:none}
+  .panel-menu-abierto nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:8px 10px;top:62px;bottom:auto;max-height:55dvh;overflow:auto}
+  .panel-menu-abierto nav a[data-principal="false"]{display:flex}
+  .panel-menu-abierto nav a{flex-direction:row;justify-content:flex-start;padding:10px;font-size:14px}
+  .panel-menu-abierto .agentbox{display:block;position:fixed;z-index:41;bottom:12px;left:12px;right:12px}
+  .panel-menu-abierto .userbox{display:flex}
+  .estados-movil{display:flex;flex-wrap:nowrap;overflow-x:auto;padding:0 0 7px;margin-bottom:8px}
+  .estados-movil button{white-space:nowrap;min-height:42px}
+  .pedidos-tablero{display:block;margin:0;padding:0;overflow:visible}
+  .pedidos-tablero .col[data-estado-visible="false"]{display:none}
+  .pedidos-tablero .btn,.numero-pedido{min-height:44px}
+  .detalle-pedido{position:static;scroll-margin-top:72px}
+  .personalizar-inicio{margin-left:0}
+}
