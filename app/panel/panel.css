@@ -4,7 +4,7 @@
 .panel-app .nombre-panel{min-width:0;overflow-wrap:anywhere}
 .boton-panel{color:#f4ece2;background:#2b3a2d;border:1px solid #4b6050;border-radius:8px;min-height:36px}
 .plegar-panel{position:absolute;right:8px;bottom:0;width:28px;font-size:23px;line-height:1}
-.menu-panel{display:none}
+.menu-panel,.mas-panel{display:none}
 .panel-app nav a:focus-visible,.boton-panel:focus-visible{outline:2px solid #f4c98e;outline-offset:-2px}
 .panel-plegado{grid-template-columns:72px minmax(0,1fr)}
 .panel-plegado .brand{justify-content:center;padding:2px 0 42px}
@@ -54,4 +54,15 @@
   .pedidos-tablero .btn,.numero-pedido{min-height:44px}
   .detalle-pedido{position:static;scroll-margin-top:72px}
   .personalizar-inicio{margin-left:0}
+}
+
+@media(max-width:860px){
+  .panel-app .mas-panel{
+    display:flex;flex:1 1 0;min-width:0;min-height:44px;align-items:center;justify-content:center;
+    flex-direction:column;gap:3px;padding:5px 2px;border:0;border-radius:10px;
+    background:transparent;color:#eee5da;font-size:10.5px
+  }
+  .mas-panel-icono{display:grid;place-items:center;height:21px;font-size:15px;letter-spacing:2px}
+  .panel-app .mas-panel:focus-visible{outline:2px solid #f4c98e;outline-offset:-2px}
+  .panel-menu-abierto .mas-panel{background:#355038;flex-direction:row;font-size:14px}
 }
