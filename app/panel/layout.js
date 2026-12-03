@@ -126,6 +126,11 @@ function Marco({ perfil, children }) {
               {cnt[k] ? <span className="b">{cnt[k]}</span> : null}
             </Link>
           ))}
+          <button type="button" className="mas-panel" aria-controls="panel-nav" aria-expanded={menuMovil}
+            onClick={() => setMenuMovil(!menuMovil)}>
+            <span aria-hidden="true" className="mas-panel-icono">•••</span>
+            {menuMovil ? 'Cerrar' : 'Más'}
+          </button>
         </nav>
         <div className="agentbox">
           <div className="row" style={{ justifyContent: 'space-between' }}>
