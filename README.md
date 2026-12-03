@@ -166,3 +166,26 @@ Para cambiar cómo habla el agente sin tocar código: **Ajustes → Instruccione
 - Confirmación automática de pagos QR con la API del banco.
 - Recibir pedidos de PedidosYa por API (si te dan acceso de partner).
 - Campañas por WhatsApp a clientes inactivos (plantillas aprobadas por Meta).
+
+### Piloto de WhatsApp con Kapso
+
+Cuando el dueño termine de vincular Manechi en coexistencia:
+
+1. En Cloudflare, configurá `WHATSAPP_PROVIDER=kapso`, `KAPSO_PHONE_NUMBER_ID`
+   (ID de teléfono de WhatsApp de **Manechi**) y `KAPSO_TELEFONOS_PRUEBA`
+   (números internacionales separados por coma). Guardá `KAPSO_API_KEY` y
+   `KAPSO_WEBHOOK_SECRET` como secretos. Usá una clave de Kapso con el alcance
+   mínimo disponible para el número de Manechi.
+2. En Kapso, en el número de Manechi, creá un webhook de tipo **Meta** (formato
+   reenviado) hacia `https://pizzeria.manechi.workers.dev/api/whatsapp`. Usá
+   el mismo secreto guardado en Cloudflare. Configuralo una vez desplegado el cambio.
+3. En el panel, verificá que el agente esté habilitado. Probá desde un teléfono
+   autorizado. Confirmá que el pedido aparece en caja y que al pausar el chat
+   desde el panel se detienen las respuestas automáticas.
+4. `KAPSO_ACTIVACION_PUBLICA` queda sin configurar durante el piloto. Solo
+   después de aprobar las pruebas, asignar `true` permite otros números.
+   Para pausar las respuestas del agente, usá su interruptor en el panel.
+
+Las pruebas del transporte se ejecutan con `node --test tests/kapso.test.mjs`.
+El modo directo de Meta sigue disponible con `WHATSAPP_PROVIDER=meta` y
+requiere `WHATSAPP_APP_SECRET` para validar las solicitudes entrantes.
