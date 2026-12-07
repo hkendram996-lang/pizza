@@ -211,3 +211,14 @@ requiere `WHATSAPP_APP_SECRET` para validar las solicitudes entrantes.
    aceptación · Asignar** en Pedidos.
 
 Para volver al despacho anticipado, dejar `REPARTO_PILOTO` desactivado.
+
+### Activar DeepSeek en Manechi
+
+En las variables del Worker de Cloudflare, seleccionar `AI_PROVIDER=deepseek`.
+Configurar `DEEPSEEK_API_KEY` como secreto del Worker. Se usa `deepseek-flash`
+por defecto. `DEEPSEEK_MODEL` permite elegir otro modelo compatible con
+llamadas a funciones.
+
+Después del despliegue, probar una consulta de menú y un pedido de prueba
+por el número del piloto. Verificar que el pedido confirmado aparezca en
+caja y que una solicitud de atención humana derive el chat.
