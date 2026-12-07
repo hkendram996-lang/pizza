@@ -2,7 +2,10 @@ import './globals.css';
 
 export const metadata = {
   title: 'Manechi Pizzería · Panel',
-  description: 'Manechi Pizzería — pizzas salvajes 🐒🍕'
+  description: 'Manechi Pizzería — pizzas salvajes 🐒🍕',
+  icons: {
+    apple: { url: '/icon.png', sizes: '256x256', type: 'image/png' }
+  }
 };
 
 export const viewport = { width: 'device-width', initialScale: 1 };
