@@ -46,7 +46,7 @@ export default function Login() {
         <p className="mute" style={{ marginTop: 0, marginBottom: 18 }}>Entra con tu número de celular y tu PIN.</p>
         {error && <div className="error">{error}</div>}
         <label className="fl">Celular (o correo del administrador)</label>
-        <input className="inp" inputMode={usuario.includes('@') ? 'email' : 'tel'} autoComplete="username"
+        <input className="inp" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false}
           placeholder="Ej. 70012345" value={usuario} onChange={e => setUsuario(e.target.value)} required />
         <label className="fl">{esTelefono || !usuario ? 'PIN de 6 números' : 'Contraseña'}</label>
         <input className="inp" type="password" autoComplete="current-password"
