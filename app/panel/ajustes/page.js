@@ -28,6 +28,9 @@ function TextoAuto(props) {
 // Solo dígitos; si es un celular boliviano de 8 dígitos, se le agrega 591
 const telNormal = t => { const d = String(t || '').replace(/\D/g, ''); return d.length === 8 ? '591' + d : d; };
 
+// Largo máximo de las instrucciones extra del agente (la base también lo recorta)
+const MAX_INSTRUCCIONES = 4000;
+
 const COLORES = ['#d6402b', '#2c66d4', '#6a4fc9', '#b97d0c', '#2f8a58', '#c2306f', '#0f8b8d'];
 
 export default function Ajustes() {
@@ -54,6 +57,9 @@ export default function Ajustes() {
       ...resto, local_lat: Number(resto.local_lat), local_lng: Number(resto.local_lng), comision_app: Number(resto.comision_app)
     }).eq('id', 1);
     ok(error, 'Datos del negocio guardados');
+    // La base recorta las instrucciones al guardar: se refleja aquí también
+    if (!error && (s.instrucciones_agente || '').length > MAX_INSTRUCCIONES)
+      setS(x => ({ ...x, instrucciones_agente: x.instrucciones_agente.slice(0, MAX_INSTRUCCIONES) }));
   }
   function miUbicacion() {
     if (!navigator.geolocation) return toast('Tu navegador no permite ubicación');
@@ -110,7 +116,18 @@ export default function Ajustes() {
             <div style={{ gridColumn: '1/-1' }}>
               <label className="fl">Instrucciones extra para el agente IA</label>
               <TextoAuto className="inp" rows={5} placeholder="Ej: Los martes 2x1 en pizzas medianas. No hacemos mitades en la Cruceña. Si piden más de 5 pizzas, deriva a una persona."
-                value={s.instrucciones_agente || ''} onChange={e => setS({ ...s, instrucciones_agente: e.target.value })} />
+                maxLength={MAX_INSTRUCCIONES} value={s.instrucciones_agente || ''} onChange={e => setS({ ...s, instrucciones_agente: e.target.value })} />
+              {(() => {
+                const n = (s.instrucciones_agente || '').length;
+                return <>
+                  <div style={{ textAlign: 'right', fontSize: 12, marginTop: 4, color: n >= MAX_INSTRUCCIONES ? 'var(--red)' : 'var(--mute, #888)', fontWeight: n >= MAX_INSTRUCCIONES ? 600 : 400 }}>
+                    {n} / {MAX_INSTRUCCIONES}
+                  </div>
+                  {n > MAX_INSTRUCCIONES && <div className="error" style={{ marginTop: 6 }}>
+                    El texto tiene {n - MAX_INSTRUCCIONES} caracteres de más. Acórtalo: al guardar se cortará en {MAX_INSTRUCCIONES} y se perderá el final.
+                  </div>}
+                </>;
+              })()}
             </div>
           </div>
           <button className="btn pri" style={{ marginTop: 14 }} onClick={guardarNegocio}>Guardar</button>
