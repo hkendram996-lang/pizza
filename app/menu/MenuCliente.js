@@ -16,6 +16,7 @@ const ANTOJOS = [
   { k: 'diferente', t: '✨ Diferentes' }
 ];
 const LLAVE = 'manechi-pedido-v1';
+const VENCE_MS = 24 * 60 * 60 * 1000; // el pedido guardado se descarta después de 24 horas
 
 const bs = n => 'Bs ' + Number(n || 0).toLocaleString('es-BO', { maximumFractionDigits: 2 });
 const tieneVegano = p => /queso vegano/i.test(p.descripcion || '');
@@ -97,6 +98,7 @@ export default function MenuCliente({ productos, negocio }) {
   const [datos, setDatos] = useState({ entrega: 'delivery', nombre: '', nota: '' });
   const [salto, setSalto] = useState(0);
   const [mesa, setMesa] = useState(null); // si el cliente escaneó el QR de una mesa
+  const [aviso, setAviso] = useState('');
   const secciones = useRef({});
 
   const categorias = useMemo(() => {
@@ -111,7 +113,24 @@ export default function MenuCliente({ productos, negocio }) {
 
   // Recordar el pedido si el cliente cierra la página
   useEffect(() => {
-    try { const g = JSON.parse(localStorage.getItem(LLAVE) || 'null'); if (g && g.carrito) { setCarrito(g.carrito); if (g.datos) setDatos(d => ({ ...d, ...g.datos })); } } catch (e) {}
+    try {
+      const g = JSON.parse(localStorage.getItem(LLAVE) || 'null');
+      if (g && g.datos) setDatos(d => ({ ...d, ...g.datos }));
+      // Pedido vencido (o guardado sin fecha, de una versión anterior): empezar vacío
+      if (g && g.carrito && Number(g.guardado) > 0 && Date.now() - Number(g.guardado) <= VENCE_MS) {
+        // Solo productos que siguen activos, con su precio actual
+        const activos = new Map(productos.map(p => [String(p.id), p]));
+        const limpio = {};
+        let quitados = 0;
+        for (const [k, v] of Object.entries(g.carrito)) {
+          const p = v && activos.get(String(v.id));
+          if (!p) { if (v && v.cant > 0) quitados++; continue; }
+          limpio[k] = { ...v, nombre: p.nombre, precio: Number(p.precio), categoria: p.categoria };
+        }
+        setCarrito(limpio);
+        if (quitados) setAviso('Actualizamos tu pedido: algunos productos ya no están disponibles');
+      }
+    } catch (e) {}
     setEstado(estadoLocal());
     try {
       const m = new URLSearchParams(window.location.search).get('mesa');
@@ -121,8 +140,13 @@ export default function MenuCliente({ productos, negocio }) {
     return () => clearInterval(t);
   }, []);
   useEffect(() => {
-    try { localStorage.setItem(LLAVE, JSON.stringify({ carrito, datos: { entrega: datos.entrega, nombre: datos.nombre } })); } catch (e) {}
+    try { localStorage.setItem(LLAVE, JSON.stringify({ carrito, datos: { entrega: datos.entrega, nombre: datos.nombre }, guardado: Date.now() })); } catch (e) {}
   }, [carrito, datos]);
+  useEffect(() => {
+    if (!aviso) return;
+    const t = setTimeout(() => setAviso(''), 6000);
+    return () => clearTimeout(t);
+  }, [aviso]);
 
   // Resaltar la categoría que se está viendo
   useEffect(() => {
@@ -184,6 +208,7 @@ export default function MenuCliente({ productos, negocio }) {
   return (
     <div className="mn">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      {aviso && <div className="mn-toast" role="status" onClick={() => setAviso('')}>{aviso}</div>}
 
       {/* Portada */}
       <header className="mn-hero">
@@ -444,6 +469,7 @@ const CSS = `
 .mn-inp{width:100%;border:1.5px solid var(--linea);background:#fff;border-radius:14px;padding:12px 14px;font-size:16px;font-family:inherit;color:var(--tinta)}
 .mn-inp:focus{outline:none;border-color:var(--hoja)}
 .mn-total{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px;font-size:16px}.mn-total b{font-size:22px;color:var(--terra)}
+.mn-toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;max-width:calc(100% - 24px);background:#2a211b;color:#fff;border-radius:12px;padding:10px 14px;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.25);text-align:center}
 .mn-aviso{background:#fbf0d8;color:#7a5410;border-radius:12px;padding:10px 12px;font-size:13.5px;margin:12px 0 0}
 .mn-wa{width:100%;margin-top:16px;border:0;border-radius:16px;background:#1f9d55;color:#fff;font-weight:700;font-size:17px;padding:16px;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 12px 26px -12px rgba(31,157,85,.7)}
 .mn-wa:disabled{opacity:.5}
