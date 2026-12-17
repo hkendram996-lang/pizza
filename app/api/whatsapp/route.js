@@ -99,12 +99,13 @@ async function procesar(m, nombrePerfil) {
   }
   // Seguro: nunca mandar al cliente notas del sistema tipo "[… enviado] …"
   r.texto = limpiarRespuesta(r.texto);
-  if (r.texto && await enviarTexto(tel, r.texto)) {
-    await db.from('messages').insert({ telefono: tel, rol: 'agente', texto: r.texto });
-  }
   if (r.enviarMenu) {
-    const enviado = await enviarMenu(tel);
-    if (enviado) await db.from('messages').insert({ telefono: tel, rol: 'sistema', texto: enviado });
+    // Un solo mensaje: la respuesta del agente con el botón del menú
+    const enviado = await enviarMenu(tel, r.texto);
+    if (enviado.agente) await db.from('messages').insert({ telefono: tel, rol: 'agente', texto: r.texto });
+    if (enviado.sistema) await db.from('messages').insert({ telefono: tel, rol: 'sistema', texto: enviado.sistema });
+  } else if (r.texto && await enviarTexto(tel, r.texto)) {
+    await db.from('messages').insert({ telefono: tel, rol: 'agente', texto: r.texto });
   }
   if (r.enviarQR && r.settings && r.settings.qr_imagen_url) {
     const caption = `QR de pago · Pedido #${r.enviarQR.id} · Total ${bs(r.enviarQR.total)}`;
