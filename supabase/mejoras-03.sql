@@ -7,10 +7,34 @@
 --  verifica). Desde ahora solo exige que el repartidor esté activo:
 --  ya no hace falta que esté conectado a la app.
 --  El despacho automático (despachar / asignar_pedidos) NO cambia.
+--
+--  Un repartidor externo (desconectado al asignarlo) queda marcado con
+--  asignacion = 'externo'. Al entregar, un trigger en riders impide que
+--  pase a 'libre', así el despacho automático no lo elige.
+--  finalizar_entrega y despachar NO se modifican.
 -- =====================================================================
 
 -- Columna que ya usa el panel de Delivery ('manual', 'agrupado', …)
 alter table orders add column if not exists asignacion text;
+
+-- Si la columna tiene una lista cerrada de valores, se le suma 'externo'
+do $$
+declare c record; nueva text;
+begin
+  for c in select conname, pg_get_constraintdef(oid) as def from pg_constraint
+           where conrelid = 'public.orders'::regclass and contype = 'c'
+             and pg_get_constraintdef(oid) ilike '%asignacion%'
+  loop
+    continue when c.def like '%''externo''%';
+    if c.def like '%ARRAY[%' then
+      nueva := replace(c.def, 'ARRAY[', 'ARRAY[''externo''::text, ');
+      execute format('alter table orders drop constraint %I', c.conname);
+      execute format('alter table orders add constraint %I %s', c.conname, nueva);
+    else
+      raise notice 'Revisa a mano la restricción % (no admite ''externo''): %', c.conname, c.def;
+    end if;
+  end loop;
+end $$;
 
 -- Respaldo de la versión anterior de la función, por si hay que volver atrás
 create table if not exists respaldo_funciones (
@@ -58,7 +82,10 @@ begin
   if o.rider_id = p_rider then return; end if;
 
   anterior := o.rider_id;
-  update orders set rider_id = p_rider, asignacion = 'manual' where id = p_order;
+  update orders
+     set rider_id = p_rider,
+         asignacion = case when r.estado = 'desconectado' then 'externo' else 'manual' end
+   where id = p_order;
 
   -- Si tiene la app y estaba libre, queda ocupado. Un externo (desconectado)
   -- sigue desconectado, así el despacho automático nunca lo elige.
@@ -78,3 +105,23 @@ end $$;
 
 revoke all on function asignar_a(int, int) from public, anon, authenticated;
 grant execute on function asignar_a(int, int) to service_role;
+
+-- Un externo no pasa a 'libre' al terminar su entrega (finalizar_entrega lo libera)
+create or replace function riders_externo_sigue_desconectado() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if old.estado = 'desconectado' and new.estado = 'libre' and exists (
+    select 1 from orders
+    where rider_id = new.id and asignacion = 'externo' and estado = 'entregado'
+      and entregado_at >= now() - interval '2 minutes'
+  ) then
+    new.estado := 'desconectado';
+  end if;
+  return new;
+end $$;
+
+revoke all on function riders_externo_sigue_desconectado() from public, anon, authenticated;
+
+drop trigger if exists trg_riders_externo on riders;
+create trigger trg_riders_externo before update of estado on riders
+  for each row execute function riders_externo_sigue_desconectado();
