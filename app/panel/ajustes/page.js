@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useDatos, useToast } from '@/components/Datos';
 import { Header } from '@/components/UI';
 import { supabase, apiPost } from '@/lib/supabaseClient';
@@ -7,6 +7,24 @@ import { bs } from '@/lib/format';
 import Probador from '@/components/Probador';
 
 const ROLES = ['pendiente', 'admin', 'cajero', 'cocina', 'repartidor', 'mozo'];
+// Textarea que crece con el contenido (sin scroll interno ni altura máxima)
+function TextoAuto(props) {
+  const ref = useRef(null);
+  const ajustar = () => {
+    const t = ref.current;
+    if (!t) return;
+    t.style.height = 'auto';
+    t.style.height = t.scrollHeight + (t.offsetHeight - t.clientHeight) + 'px';
+  };
+  useLayoutEffect(ajustar, [props.value]);
+  useEffect(() => {
+    window.addEventListener('resize', ajustar);
+    return () => window.removeEventListener('resize', ajustar);
+  }, []);
+  return <textarea {...props} ref={ref} onInput={ajustar}
+    style={{ overflowY: 'hidden', resize: 'none', maxHeight: 'none', boxSizing: 'border-box', ...props.style }} />;
+}
+
 const COLORES = ['#d6402b', '#2c66d4', '#6a4fc9', '#b97d0c', '#2f8a58', '#c2306f', '#0f8b8d'];
 
 export default function Ajustes() {
@@ -81,7 +99,7 @@ export default function Ajustes() {
             <div><label className="fl">Link de la imagen del QR de cobro</label><input className="inp" placeholder="https://…/qr.png" value={s.qr_imagen_url || ''} onChange={e => setS({ ...s, qr_imagen_url: e.target.value })} /></div>
             <div style={{ gridColumn: '1/-1' }}>
               <label className="fl">Instrucciones extra para el agente IA</label>
-              <textarea className="inp" rows={5} placeholder="Ej: Los martes 2x1 en pizzas medianas. No hacemos mitades en la Cruceña. Si piden más de 5 pizzas, deriva a una persona."
+              <TextoAuto className="inp" rows={5} placeholder="Ej: Los martes 2x1 en pizzas medianas. No hacemos mitades en la Cruceña. Si piden más de 5 pizzas, deriva a una persona."
                 value={s.instrucciones_agente || ''} onChange={e => setS({ ...s, instrucciones_agente: e.target.value })} />
             </div>
           </div>
