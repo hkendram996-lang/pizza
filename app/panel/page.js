@@ -90,7 +90,7 @@ export default function Inicio() {
         {!ocultos.includes('mapa') && <div className="card">
           <h3>Envíos en tiempo real <Link href="/panel/delivery" className="mute" style={{ marginLeft: 'auto', fontSize: 13 }}>Abrir mapa →</Link></h3>
           {local && (
-            <Mapa local={local} zonas={zones} alto={380}
+            <Mapa local={local} zonas={zones} factor={settings?.factor_ruta} alto={380}
               repartidores={riders.filter(r => r.estado !== 'desconectado')}
               destinos={enRuta.map(o => ({ id: o.id, lat: o.lat, lng: o.lng, color: (riders.find(r => r.id === o.rider_id) || {}).color }))}
             />

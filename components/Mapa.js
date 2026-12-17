@@ -59,10 +59,11 @@ const htmlDestino = (d) =>
 
 /**
  * Mapa real con el local, los repartidores y los destinos.
- * props: local {lat,lng}, zonas [{radio_km, nombre, tarifa}], repartidores [{id,nombre,color,lat,lng}],
+ * props: local {lat,lng}, zonas [{radio_km, nombre, tarifa}], factor (factor_ruta de settings),
+ *        repartidores [{id,nombre,color,lat,lng}],
  *        destinos [{id,lat,lng,color,etiqueta}], rutas [{desde,hasta,color}], alto, encuadrar
  */
-export default function Mapa({ local, zonas = [], repartidores = [], destinos = [], rutas = [], alto = 520, encuadrar = false }) {
+export default function Mapa({ local, zonas = [], factor, repartidores = [], destinos = [], rutas = [], alto = 520, encuadrar = false }) {
   const div = useRef(null);
   const ref = useRef({ map: null, L: null, capa: null, centrado: false });
 
@@ -98,12 +99,15 @@ export default function Mapa({ local, zonas = [], repartidores = [], destinos = 
     const puntos = [];
 
     if (local && local.lat != null) {
-      // Zonas de envío: anillos suaves en verde/terracota de la marca
-      [...zonas].filter(z => z.activo !== false).sort((a, b) => b.radio_km - a.radio_km).forEach((z, i, arr) => {
+      // Zonas de envío: solo líneas punteadas cada 5 km y el borde de la última zona.
+      // radio_km es distancia por calle: en línea recta se divide por factor_ruta.
+      const fr = Number(factor) > 0 ? Number(factor) : 1.3;
+      const activas = zonas.filter(z => z.activo !== false);
+      const maxKm = Math.max(0, ...activas.map(z => Number(z.radio_km)));
+      activas.filter(z => Number(z.radio_km) % 5 === 0 || Number(z.radio_km) === maxKm).forEach(z => {
         L.circle([local.lat, local.lng], {
-          radius: Number(z.radio_km) * 1000,
-          color: '#355038', weight: 1.2, opacity: 0.45, dashArray: '2 6',
-          fillColor: '#a8532f', fillOpacity: 0.025 + (arr.length - i) * 0.012
+          radius: (Number(z.radio_km) / fr) * 1000,
+          color: '#355038', weight: 1, opacity: 0.55, dashArray: '2 6', fillOpacity: 0
         }).bindTooltip(`${esc(z.nombre)}${z.tarifa != null ? ' · Bs ' + Number(z.tarifa) : ''}`, { sticky: true }).addTo(capa);
       });
       L.marker([local.lat, local.lng], { icon: icono(htmlLocal(), 46, 46), zIndexOffset: 500 })

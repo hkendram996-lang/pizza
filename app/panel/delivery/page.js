@@ -59,7 +59,7 @@ export default function Delivery() {
       <div className="split" style={{ gridTemplateColumns: 'minmax(0,1fr) 330px' }}>
         <div className="card" style={{ padding: 10 }}>
           <Mapa
-            local={local} zonas={zones} alto={600} encuadrar
+            local={local} zonas={zones} factor={settings?.factor_ruta} alto={600} encuadrar
             repartidores={riders.filter(r => r.estado !== 'desconectado')}
             destinos={[
               ...enRuta.map(o => ({ id: o.id, lat: o.lat, lng: o.lng, color: color(o.rider_id), etiqueta: '#' + o.id + ' · ' + o.cliente_nombre })),
