@@ -160,7 +160,7 @@ export default function Ajustes() {
                     </select>
                   </td>
                   <td className="r"><button className={'tgl' + (x.activo ? ' on' : '')} aria-label="Activo" onClick={() => supabase.from('riders').update({ activo: !x.activo }).eq('id', x.id)} /></td>
-                  <td className="r"><button className="btn sm" style={{ color: 'var(--red)' }} onClick={() => borrarRider(x)}>Borrar</button></td>
+                  <td className="r">{!x.user_id && <button className="btn sm" style={{ color: 'var(--red)' }} onClick={() => borrarRider(x)}>Borrar</button>}</td>
                 </tr>
               ))}
             </tbody>
