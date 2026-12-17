@@ -187,7 +187,6 @@ export default function MenuCliente({ productos, negocio }) {
 
       {/* Portada */}
       <header className="mn-hero">
-        <img src="/menu/portada.webp" alt="Manechi Pizzería — el manechi sobre una rama en la selva" width="640" height="914" />
         <div className="mn-hero-txt">
           <p className="mn-eyebrow">Pizzas salvajes 🐒🍕</p>
           <h1>Una selva en plena ciudad</h1>
@@ -274,7 +273,6 @@ export default function MenuCliente({ productos, negocio }) {
       </main>
 
       <footer className="mn-pie">
-        <img src="/menu/portada.webp" alt="" width="640" height="914" loading="lazy" />
         <p>Manechi Pizzería · Pizzas salvajes 🐒🍕</p>
       </footer>
 
@@ -371,9 +369,7 @@ const CSS = `
 .mn h1,.mn h2,.mn h3{font-family:var(--f-display),Georgia,serif;margin:0}
 .mn a{color:var(--terra)}
 .mn-hero{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:1fr;align-items:center}
-.mn-hero img{width:100%;max-width:520px;height:58vh;min-height:340px;display:block;margin:0 auto;object-fit:cover;object-position:50% 30%}
-@media(min-width:860px){.mn-hero img{height:auto;max-height:82vh;object-fit:contain}}
-.mn-hero-txt{padding:4px 22px 18px;text-align:center}
+.mn-hero-txt{padding:36px 22px 22px;text-align:center}
 .mn-eyebrow{color:var(--terra);font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:12.5px;margin:0 0 8px}
 .mn-hero h1{font-size:clamp(30px,6.5vw,46px);line-height:1.05;color:var(--selva);font-weight:700}
 .mn-lead{color:var(--suave);font-size:16px;line-height:1.5;max-width:460px;margin:12px auto 14px}
@@ -383,10 +379,7 @@ const CSS = `
 .mn-cta{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
 .mn-btn{border:1.5px solid var(--linea);background:#fff;color:var(--tinta);border-radius:999px;padding:12px 20px;font-weight:600;text-decoration:none;font-size:15px}
 .mn-btn.pri{background:var(--terra);border-color:var(--terra);color:#fff;box-shadow:0 8px 20px -8px rgba(176,72,42,.6)}
-@media(min-width:860px){
-  .mn-hero{grid-template-columns:1fr 1fr;gap:20px;padding:20px 24px 0}
-  .mn-hero-txt{text-align:left}.mn-lead{margin-left:0}.mn-cta{justify-content:flex-start}
-}
+@media(min-width:860px){.mn-hero-txt{padding:56px 24px 28px}}
 .mn-cats{position:sticky;top:0;z-index:20;display:flex;gap:8px;overflow-x:auto;padding:10px 14px;background:rgba(255,253,243,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--linea);scrollbar-width:none;justify-content:flex-start}
 .mn-cats::-webkit-scrollbar{display:none}
 .mn-cats button{flex:none;border:0;background:transparent;color:var(--suave);font-weight:600;padding:8px 12px;border-radius:999px;display:flex;gap:6px;align-items:center;font-size:14px}
@@ -427,9 +420,8 @@ const CSS = `
 .mn-visita h2{color:#fff}.mn-visita p{line-height:1.5;color:#d6e3cf}
 .mn-visita ul{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}
 .mn-visita a{color:#ffd9c2;font-weight:600}
-.mn-pie{text-align:center;margin-top:20px;color:var(--suave);font-size:13px}
-.mn-pie img{width:100%;max-width:640px;height:200px;object-fit:cover;object-position:50% 100%;display:block;margin:0 auto}
-.mn-pie p{margin:-6px 0 0}
+.mn-pie{text-align:center;margin-top:20px;padding:18px 0 24px;color:var(--suave);font-size:13px}
+.mn-pie p{margin:0}
 @keyframes mnSalto{0%{transform:translate(-50%,0) scale(1)}40%{transform:translate(-50%,-6px) scale(1.03)}100%{transform:translate(-50%,0) scale(1)}}
 .mn-barra{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;width:min(520px,calc(100% - 24px));display:flex;align-items:center;gap:12px;border:0;border-radius:20px;padding:10px 16px 10px 12px;background:var(--tinta);color:#fff;box-shadow:0 18px 40px -12px rgba(30,20,10,.55);animation:mnSalto .35s ease;text-align:left}
 .mn-barra-txt{display:flex;flex-direction:column;line-height:1.15}.mn-barra-txt small{color:#cbbfb2;font-size:12px}.mn-barra-txt b{font-size:18px}
