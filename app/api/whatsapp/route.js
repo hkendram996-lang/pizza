@@ -1,6 +1,6 @@
 import { after, NextResponse } from 'next/server';
 import { admin } from '@/lib/supabaseAdmin';
-import { responder, enviarMenu } from '@/lib/agent';
+import { responder, enviarMenu, limpiarRespuesta } from '@/lib/agent';
 import { enviarTexto, enviarImagen, marcarLeido, firmaValida, mensajesEntrantes, usaKapso, whatsappConfigurado } from '@/lib/whatsapp';
 import { bs } from '@/lib/format';
 
@@ -97,6 +97,8 @@ async function procesar(m, nombrePerfil) {
     r = { texto: 'Disculpa, tuve un problema técnico 🙏 En un momento te atiende una persona del local.' };
     await db.from('customers').update({ escalado: true, escalado_motivo: 'Error técnico del agente' }).eq('id', cliente.id);
   }
+  // Seguro: nunca mandar al cliente notas del sistema tipo "[… enviado] …"
+  r.texto = limpiarRespuesta(r.texto);
   if (r.texto && await enviarTexto(tel, r.texto)) {
     await db.from('messages').insert({ telefono: tel, rol: 'agente', texto: r.texto });
   }

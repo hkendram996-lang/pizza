@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { admin, requireStaff } from '@/lib/supabaseAdmin';
-import { responder } from '@/lib/agent';
+import { responder, limpiarRespuesta } from '@/lib/agent';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -38,6 +38,7 @@ export async function POST(req) {
   if (cliente.escalado) await db.from('customers').update({ escalado: false }).eq('id', cliente.id);
   try {
     const r = await responder({ ...cliente, escalado: false });
+    r.texto = limpiarRespuesta(r.texto);
     if (r.texto) await db.from('messages').insert({ telefono: tel, rol: 'agente', texto: r.texto });
     if (r.enviarMenu) await db.from('messages').insert({ telefono: tel, rol: 'sistema', texto: '[Aquí se enviaría el botón "Ver menú y pedir 🍕" con el link ' + (process.env.NEXT_PUBLIC_APP_URL || '').replace(/\/$/, '') + '/menu]' });
     if (r.enviarQR) await db.from('messages').insert({ telefono: tel, rol: 'sistema', texto: '[Aquí se enviaría la imagen del QR de pago]' });
