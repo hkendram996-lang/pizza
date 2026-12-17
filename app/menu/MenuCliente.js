@@ -89,6 +89,9 @@ function Monito({ texto = '', color = '#a8532f', size = 46 }) {
   );
 }
 
+// "*texto*" en negrita (como en WhatsApp)
+const conNegritas = t => String(t).split('*').map((x, i) => (i % 2 ? <b key={i}>{x}</b> : x));
+
 export default function MenuCliente({ productos, negocio }) {
   const [carrito, setCarrito] = useState({}); // clave -> { id, nombre, precio, cant, vegano }
   const [abierto, setAbierto] = useState(false);
@@ -213,9 +216,9 @@ export default function MenuCliente({ productos, negocio }) {
       {/* Portada */}
       <header className="mn-hero">
         <div className="mn-hero-txt">
-          <p className="mn-eyebrow">Pizzas salvajes 🐒🍕</p>
-          <h1>Una selva en plena ciudad</h1>
-          <p className="mn-lead">{mesa ? `¡Bienvenido a la selva! Estás en la Mesa ${mesa}: pedí desde tu celular y te lo llevamos a la mesa.` : 'Pizzas de autor con hongos, frutos y esencias de nuestra tierra. Mirá el menú, armá tu pedido y mandalo por WhatsApp en 3 toques.'}</p>
+          <p className="mn-eyebrow">{negocio.textos.menu_etiqueta}</p>
+          <h1>{negocio.textos.menu_titulo}</h1>
+          <p className="mn-lead">{mesa ? `¡Bienvenido a la selva! Estás en la Mesa ${mesa}: pedí desde tu celular y te lo llevamos a la mesa.` : negocio.textos.menu_subtitulo}</p>
           {estado && <span className={'mn-estado ' + (estado.abierto ? 'on' : 'off')}><i />{estado.texto}</span>}
           <div className="mn-cta">
             <button className="mn-btn pri" onClick={() => irA(categorias[0]?.nombre)}>Ver el menú ↓</button>
@@ -238,10 +241,10 @@ export default function MenuCliente({ productos, negocio }) {
       )}
 
       <main className="mn-main">
-        {recomendada && (
+        {(recomendada || !negocio.textos.menu_tip.includes('{recomendada}')) && (
           <div className="mn-tip">
             <Monito texto="M" />
-            <p><b>¿No sabés qué pedir?</b> Si te gusta lo intenso, probá la <b>{recomendada.nombre}</b> 🔥 Y si buscás algo diferente, la <b>Motojobobo</b> no se parece a nada que hayas probado.</p>
+            <p><b>¿No sabés qué pedir?</b> {conNegritas(negocio.textos.menu_tip.split('{recomendada}').join(recomendada ? recomendada.nombre : ''))}</p>
           </div>
         )}
 

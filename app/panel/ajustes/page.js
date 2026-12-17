@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useDatos, useToast } from '@/components/Datos';
 import { Header } from '@/components/UI';
 import { supabase, apiPost } from '@/lib/supabaseClient';
-import { bs } from '@/lib/format';
+import { bs, MENU_TEXTOS } from '@/lib/format';
 import Probador from '@/components/Probador';
 
 const ROLES = ['pendiente', 'admin', 'cajero', 'cocina', 'repartidor', 'mozo'];
@@ -130,6 +130,21 @@ export default function Ajustes() {
                   </div>}
                 </>;
               })()}
+            </div>
+          </div>
+          <h3 style={{ marginTop: 22 }}>Menú web</h3>
+          <p className="mute" style={{ marginTop: 0, fontSize: 13 }}>Textos del encabezado de la página del menú. Si dejas una casilla vacía se usa el texto de ejemplo.</p>
+          <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div><label className="fl">Etiqueta superior</label><input className="inp" placeholder={MENU_TEXTOS.menu_etiqueta} value={s.menu_etiqueta || ''} onChange={e => setS({ ...s, menu_etiqueta: e.target.value })} /></div>
+            <div><label className="fl">Título</label><input className="inp" placeholder={MENU_TEXTOS.menu_titulo} value={s.menu_titulo || ''} onChange={e => setS({ ...s, menu_titulo: e.target.value })} /></div>
+            <div style={{ gridColumn: '1/-1' }}>
+              <label className="fl">Subtítulo</label>
+              <TextoAuto className="inp" rows={2} placeholder={MENU_TEXTOS.menu_subtitulo} value={s.menu_subtitulo || ''} onChange={e => setS({ ...s, menu_subtitulo: e.target.value })} />
+            </div>
+            <div style={{ gridColumn: '1/-1' }}>
+              <label className="fl">Texto del cuadro "¿No sabés qué pedir?"</label>
+              <TextoAuto className="inp" rows={3} placeholder={MENU_TEXTOS.menu_tip} value={s.menu_tip || ''} onChange={e => setS({ ...s, menu_tip: e.target.value })} />
+              <div className="mute" style={{ fontSize: 12, marginTop: 4 }}>*texto* = negrita · {'{recomendada}'} = la pizza sugerida del menú</div>
             </div>
           </div>
           <button className="btn pri" style={{ marginTop: 14 }} onClick={guardarNegocio}>Guardar</button>

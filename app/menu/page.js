@@ -1,6 +1,7 @@
 import { admin } from '@/lib/supabaseAdmin';
 import { Fraunces } from 'next/font/google';
 import MenuCliente from './MenuCliente';
+import { MENU_TEXTOS } from '@/lib/format';
 
 const display = Fraunces({ subsets: ['latin'], variable: '--f-display', display: 'swap' });
 
@@ -48,7 +49,8 @@ export default async function MenuPage() {
         lat: s?.local_lat ?? null,
         lng: s?.local_lng ?? null,
         whatsapp: process.env.WHATSAPP_PUBLICO || '59178108270',
-        instagram: 'manechi.bo'
+        instagram: 'manechi.bo',
+        textos: Object.fromEntries(Object.entries(MENU_TEXTOS).map(([k, v]) => [k, (s?.[k] || '').trim() || v]))
       }}
     />
     </div>
