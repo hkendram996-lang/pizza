@@ -30,7 +30,7 @@ export default async function MenuPage() {
     const db = admin();
     const [a, b] = await Promise.all([
       db.from('products').select('id,nombre,categoria,descripcion,precio,orden').eq('activo', true).order('orden').order('id'),
-      db.from('settings').select('nombre_negocio,direccion_local,horario,local_lat,local_lng').eq('id', 1).single()
+      db.from('settings').select('*').eq('id', 1).single()
     ]);
     productos = a.data || [];
     s = b.data;
@@ -44,7 +44,7 @@ export default async function MenuPage() {
       negocio={{
         nombre: s?.nombre_negocio || 'Manechi Pizzería',
         direccion: s?.direccion_local || 'Aribibi 120, Santa Cruz de la Sierra',
-        horario: s?.horario || 'Jueves a domingo de 18:30 a 22:30',
+        horario: s?.horario_local || s?.horario || 'Jueves a domingo de 18:30 a 22:30',
         lat: s?.local_lat ?? null,
         lng: s?.local_lng ?? null,
         whatsapp: process.env.WHATSAPP_PUBLICO || '59178108270',

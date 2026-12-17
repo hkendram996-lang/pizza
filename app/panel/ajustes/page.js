@@ -106,7 +106,9 @@ export default function Ajustes() {
         <div className="card" style={{ maxWidth: 760 }}>
           <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div><label className="fl">Nombre del negocio</label><input className="inp" value={s.nombre_negocio || ''} onChange={e => setS({ ...s, nombre_negocio: e.target.value })} /></div>
-            <div><label className="fl">Horario de atención</label><input className="inp" value={s.horario || ''} onChange={e => setS({ ...s, horario: e.target.value })} /></div>
+            <div><label className="fl">Horario del local (atención al público)</label><input className="inp" placeholder="Ej. Jueves a domingo de 18:30 a 22:30" value={s.horario_local || ''} onChange={e => setS({ ...s, horario_local: e.target.value })} /></div>
+            <div><label className="fl">Horario de delivery y para llevar</label><input className="inp" placeholder="Ej. Jueves a domingo de 18:30 a 22:00" value={s.horario_delivery || ''} onChange={e => setS({ ...s, horario_delivery: e.target.value })} /></div>
+            <div><label className="fl">Link de Google Maps del local</label><input className="inp" placeholder="https://maps.app.goo.gl/…" value={s.link_maps || ''} onChange={e => setS({ ...s, link_maps: e.target.value })} /></div>
             <div style={{ gridColumn: '1/-1' }}><label className="fl">Dirección del local</label><input className="inp" value={s.direccion_local || ''} onChange={e => setS({ ...s, direccion_local: e.target.value })} /></div>
             <div><label className="fl">Latitud del local</label><input className="inp" value={s.local_lat} onChange={e => setS({ ...s, local_lat: e.target.value })} /></div>
             <div><label className="fl">Longitud del local</label><input className="inp" value={s.local_lng} onChange={e => setS({ ...s, local_lng: e.target.value })} /></div>

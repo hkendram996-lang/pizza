@@ -39,6 +39,7 @@ export async function POST(req) {
   try {
     const r = await responder({ ...cliente, escalado: false });
     if (r.texto) await db.from('messages').insert({ telefono: tel, rol: 'agente', texto: r.texto });
+    if (r.enviarMenu) await db.from('messages').insert({ telefono: tel, rol: 'sistema', texto: '[Aquí se enviaría el botón "Ver menú y pedir 🍕" con el link ' + (process.env.NEXT_PUBLIC_APP_URL || '').replace(/\/$/, '') + '/menu]' });
     if (r.enviarQR) await db.from('messages').insert({ telefono: tel, rol: 'sistema', texto: '[Aquí se enviaría la imagen del QR de pago]' });
     if (r.escalado) await db.from('messages').insert({ telefono: tel, rol: 'sistema', texto: '[El agente pasó la conversación a una persona]' });
     return NextResponse.json({ ok: true });

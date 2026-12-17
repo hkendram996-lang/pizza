@@ -1,6 +1,6 @@
 import { after, NextResponse } from 'next/server';
 import { admin } from '@/lib/supabaseAdmin';
-import { responder } from '@/lib/agent';
+import { responder, enviarMenu } from '@/lib/agent';
 import { enviarTexto, enviarImagen, marcarLeido, firmaValida, mensajesEntrantes, usaKapso, whatsappConfigurado } from '@/lib/whatsapp';
 import { bs } from '@/lib/format';
 
@@ -99,6 +99,10 @@ async function procesar(m, nombrePerfil) {
   }
   if (r.texto && await enviarTexto(tel, r.texto)) {
     await db.from('messages').insert({ telefono: tel, rol: 'agente', texto: r.texto });
+  }
+  if (r.enviarMenu) {
+    const enviado = await enviarMenu(tel);
+    if (enviado) await db.from('messages').insert({ telefono: tel, rol: 'sistema', texto: enviado });
   }
   if (r.enviarQR && r.settings && r.settings.qr_imagen_url) {
     const caption = `QR de pago · Pedido #${r.enviarQR.id} · Total ${bs(r.enviarQR.total)}`;
