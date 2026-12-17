@@ -115,7 +115,7 @@ export default function Delivery() {
                       onChange={e => e.target.value === 'quitar' ? hacer('desasignar', { orderId: o.id }) : e.target.value && hacer('asignar_a', { orderId: o.id, riderId: Number(e.target.value) })}>
                       <option value="">Asignar a…</option>
                       {conectados.filter(x => x.id !== o.rider_id).map(x => <option key={x.id} value={x.id}>{x.nombre}</option>)}
-                      {riders.filter(x => x.activo && !x.user_id && x.id !== o.rider_id && !conectados.includes(x)).map(x => <option key={x.id} value={x.id}>{x.nombre} (externo)</option>)}
+                      {riders.filter(x => x.activo && x.estado === 'desconectado' && x.id !== o.rider_id).map(x => <option key={x.id} value={x.id}>{x.nombre} (externo)</option>)}
                       {r && <option value="quitar">Quitar a {r.nombre}</option>}
                     </select>
                   </div>

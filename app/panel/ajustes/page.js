@@ -166,7 +166,7 @@ export default function Ajustes() {
         </div>
       )}
 
-      {tab === 'usuarios' && <Equipo usuarios={usuarios} equipo={equipo} cambiarRol={cambiarRol} />}
+      {tab === 'usuarios' && <Equipo usuarios={usuarios} equipo={equipo} cambiarRol={cambiarRol} toast={toast} />}
       <Toasts />
     </>
   );
@@ -176,9 +176,39 @@ const ETIQUETA = { admin: 'Administrador', cajero: 'Cajero/a', cocina: 'Cocina',
 const pinAlAzar = () => String(Math.floor(100000 + Math.random() * 900000));
 const telVisible = t => (t ? (t.startsWith('591') ? t.slice(3) : t) : '');
 
-function Equipo({ usuarios, equipo, cambiarRol }) {
+// Solo dígitos; si es un celular boliviano de 8 dígitos, se le agrega 591
+const telNormal = t => { const d = String(t || '').replace(/\D/g, ''); return d.length === 8 ? '591' + d : d; };
+
+function Equipo({ usuarios, equipo, cambiarRol, toast }) {
+  const { riders, orders } = useDatos();
   const [n, setN] = useState({ nombre: '', telefono: '', pin: pinAlAzar(), rol: 'cajero' });
   const [creado, setCreado] = useState(null);
+  const [ext, setExt] = useState({ nombre: '', telefono: '' });
+  const externos = riders.filter(x => !x.user_id);
+  const aviso = (error, msg) => toast(error ? '⚠️ ' + error.message : msg);
+
+  // Motorizado del grupo de WhatsApp: sin cuenta ni app
+  async function agregarExterno() {
+    const nombre = ext.nombre.trim();
+    if (!nombre) return toast('Escribe el nombre');
+    const { error } = await supabase.from('riders').insert({
+      nombre, telefono: telNormal(ext.telefono) || null, user_id: null, activo: true, estado: 'desconectado',
+      color: COLORES[riders.length % COLORES.length]
+    });
+    aviso(error, 'Motorizado externo agregado');
+    if (!error) setExt({ nombre: '', telefono: '' });
+  }
+  async function activarExterno(x) {
+    const { error } = await supabase.from('riders').update({ activo: !x.activo, estado: 'desconectado' }).eq('id', x.id);
+    aviso(error, x.activo ? 'Motorizado desactivado' : 'Motorizado activado');
+  }
+  async function borrarExterno(x) {
+    if (orders.some(o => o.rider_id === x.id && ['nuevo', 'cocina', 'listo', 'camino'].includes(o.estado)))
+      return toast('⚠️ ' + x.nombre + ' tiene pedidos en curso. Reasígnalos antes de borrarlo.');
+    if (!window.confirm('¿Borrar a ' + x.nombre + '? Sus pedidos anteriores quedan sin motorizado.')) return;
+    const { error } = await supabase.from('riders').delete().eq('id', x.id);
+    aviso(error, 'Motorizado borrado');
+  }
 
   async function crear() {
     const ok = await equipo({ accion: 'crear', ...n }, 'Usuario creado');
@@ -231,8 +261,24 @@ function Equipo({ usuarios, equipo, cambiarRol }) {
                 <td className="r">{u.telefono && <button className="btn sm" onClick={() => nuevoPin(u)}>Cambiar PIN</button>}</td>
               </tr>
             ))}
+            {externos.map(x => (
+              <tr key={'r' + x.id} className={x.activo ? '' : 'off'}>
+                <td>{x.nombre}</td>
+                <td className="mute">{x.telefono ? '📱 ' + telVisible(x.telefono) : '—'}</td>
+                <td>🛵 Motorizado externo</td>
+                <td className="r"><button className={'tgl' + (x.activo ? ' on' : '')} aria-label="Activo" onClick={() => activarExterno(x)} /></td>
+                <td className="r"><button className="btn sm" style={{ color: 'var(--red)' }} onClick={() => borrarExterno(x)}>Borrar</button></td>
+              </tr>
+            ))}
           </tbody>
         </table>
+        <h3 style={{ marginTop: 18 }}>🛵 Motorizado externo</h3>
+        <p className="mute" style={{ marginTop: 0 }}>Para motorizados del grupo de WhatsApp: no tienen cuenta ni app. Se les asigna a mano desde <b>Delivery</b>.</p>
+        <div className="formrow" style={{ gridTemplateColumns: '1.4fr 1.1fr auto' }}>
+          <input className="inp" placeholder="Nombre" value={ext.nombre} onChange={e => setExt({ ...ext, nombre: e.target.value })} />
+          <input className="inp" inputMode="tel" placeholder="Celular (ej. 70012345)" value={ext.telefono} onChange={e => setExt({ ...ext, telefono: e.target.value })} />
+          <button className="btn pri" onClick={agregarExterno}>Agregar</button>
+        </div>
       </div>
     </div>
   );
