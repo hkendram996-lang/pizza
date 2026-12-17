@@ -9,7 +9,8 @@ import { bs, since, itemsTxt, extrasTxt, ESTADOS, minutos, etaMin, leerUbicacion
 
 export default function Pedidos() {
   useReloj();
-  const { orders, riders, escalados, products, modifiers } = useDatos();
+  const { orders, riders, escalados, products, modifiers, perfil } = useDatos();
+  const esCaja = perfil && (perfil.rol === 'admin' || perfil.rol === 'cajero');
   const [sel, setSel] = useState(null);
   const [telChat, setTelChat] = useState(null);
   const [nuevo, setNuevo] = useState(false);
@@ -85,6 +86,19 @@ export default function Pedidos() {
         <div className="who">{o.cliente_nombre}{o.mesa ? ' · Mesa ' + o.mesa : ''}</div>
         <div className="it">{itemsTxt(o)}{o.nota && <><br /><b style={{ color: 'var(--amber)' }}>{o.nota}</b></>}</div>
         <div className="f"><span className="tot">{bs(o.total)}</span>{act}</div>
+        {o.tipo === 'delivery' && (['nuevo', 'cocina', 'listo'].includes(o.estado) || (esCaja && r && sinApp(r) && o.estado === 'camino')) && (
+          <div className="row" style={{ gap: 6, marginTop: 6 }} onClick={e => e.stopPropagation()}>
+            {['nuevo', 'cocina', 'listo'].includes(o.estado) && (
+              <a className="btn sm" href={'https://wa.me/?text=' + encodeURIComponent(mensajeGrupo(o))} target="_blank" rel="noreferrer">📲 Enviar al grupo</a>
+            )}
+            {esCaja && r && sinApp(r) && o.estado === 'listo' && (
+              <button className="btn sm" onClick={() => hacer('salir', null, { riderId: r.id })}>En camino</button>
+            )}
+            {esCaja && r && sinApp(r) && ['listo', 'camino'].includes(o.estado) && (
+              <button className="btn sm ok" onClick={() => window.confirm('¿Marcar entregado el pedido #' + o.id + '?') && hacer('entregar', o.id)}>Entregado</button>
+            )}
+          </div>
+        )}
       </div>
     );
   }
@@ -138,6 +152,22 @@ export default function Pedidos() {
       <Toasts />
     </>
   );
+}
+
+// Repartidor externo (sin cuenta en la app) o que no está conectado
+const sinApp = r => !r.user_id || r.estado === 'desconectado';
+
+// Mensaje para el grupo de WhatsApp de motorizados
+function mensajeGrupo(o) {
+  return [
+    '🛵 PEDIDO #' + o.id,
+    '📍 ' + (o.direccion || ''),
+    o.lat != null && o.lng != null ? '🗺️ https://maps.google.com/?q=' + o.lat + ',' + o.lng : null,
+    '🍕 ' + itemsTxt(o),
+    o.pagado ? '💵 YA PAGADO' : '💵 Cobrar: Bs ' + Math.round(Number(o.total) || 0) + ' (' + o.metodo_pago + ')',
+    o.telefono ? '📞 Cliente: +' + o.telefono : null,
+    'Responde "yo" si lo llevás.'
+  ].filter(Boolean).join('\n');
 }
 
 function Detalle({ o, hacer }) {
