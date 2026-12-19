@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase, apiPost } from '@/lib/supabaseClient';
 import { hhmm } from '@/lib/format';
+import { textoReserva } from '@/lib/reservas';
 
 // Conversación de WhatsApp de un cliente, en tiempo real, con respuesta manual
 export default function Chat({ telefono, cliente }) {
@@ -53,6 +54,14 @@ export default function Chat({ telefono, cliente }) {
             : <button className="btn sm" onClick={() => tomar(true)}>Tomar conversación</button>}
         </div>
       )}
+      {cliente?.escalado && cliente.escalado_motivo === 'Solicitud de reserva' && cliente.reserva_pendiente && (
+        <div className="row" style={{ marginBottom: 8 }}>
+          <button type="button" className="btn sm" disabled={Boolean(texto.trim())}
+            onClick={() => setTexto(textoReserva(cliente.reserva_pendiente, true))}>
+            Preparar confirmación de reserva
+          </button>
+        </div>
+      )}
       <div className="chat">
         {msgs.length === 0 && <div className="empty">Sin mensajes</div>}
         {msgs.map(m => (
@@ -66,7 +75,10 @@ export default function Chat({ telefono, cliente }) {
       </div>
       {error && <div className="error" style={{ marginTop: 8 }}>{error}</div>}
       <form onSubmit={enviar} style={{ display: 'flex', gap: 6, marginTop: 10 }}>
-        <input className="inp" placeholder="Responder como el local…" value={texto} onChange={e => setTexto(e.target.value)} />
+        {texto.includes('\n')
+          ? <textarea className="inp" rows={6} aria-label="Respuesta del local"
+              value={texto} onChange={e => setTexto(e.target.value)} />
+          : <input className="inp" placeholder="Responder como el local…" value={texto} onChange={e => setTexto(e.target.value)} />}
         <button className="btn pri sm">Enviar</button>
       </form>
     </div>
