@@ -4,7 +4,8 @@ import { useDatos, useReloj, useToast } from '@/components/Datos';
 import { Header, Canal, Modal } from '@/components/UI';
 import Chat from '@/components/Chat';
 import { ElegirExtras, extrasPara, claveLinea, precioLinea, nombresExtras } from '@/components/Extras';
-import { accion, supabase } from '@/lib/supabaseClient';
+import { accion, supabase, apiPost } from '@/lib/supabaseClient';
+import { diaTxt, hora24, hoyBolivia, mensajeGrupoReserva } from '@/lib/reservas';
 import { bs, since, itemsTxt, extrasTxt, ESTADOS, minutos, etaMin, leerUbicacion } from '@/lib/format';
 
 export default function Pedidos() {
@@ -120,6 +121,7 @@ export default function Pedidos() {
           </div>
         </div>
       )}
+      {esCaja && <Reservas toast={toast} />}
       <div className="tabs estados-movil" role="group" aria-label="Filtrar pedidos por estado">
         {ESTADOS.map(([estado, etiqueta]) => (
           <button key={estado} type="button" aria-pressed={estadoMovil === estado}
@@ -168,6 +170,95 @@ function mensajeGrupo(o) {
     o.telefono ? '📞 Cliente: +' + o.telefono : null,
     'Responde "yo" si lo llevás.'
   ].filter(Boolean).join('\n');
+}
+
+// Reservas de mesa: pendientes y confirmadas de hoy en adelante (solo caja y administración)
+const linkGrupo = r => 'https://wa.me/?text=' + encodeURIComponent(mensajeGrupoReserva(r));
+
+function Reservas({ toast }) {
+  const [lista, setLista] = useState([]);
+  const [editando, setEditando] = useState(null); // { id, personas, hora }
+  const [ocupado, setOcupado] = useState(null);
+
+  async function cargar() {
+    const { data, error } = await supabase.from('reservas').select('*')
+      .in('estado', ['pendiente', 'confirmada']).gte('fecha', hoyBolivia())
+      .order('fecha').order('hora');
+    if (!error) setLista(data || []);
+  }
+  useEffect(() => {
+    cargar();
+    const canal = supabase.channel('reservas-panel')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'reservas' }, () => cargar()).subscribe();
+    const iv = setInterval(cargar, 30000);
+    return () => { supabase.removeChannel(canal); clearInterval(iv); };
+  }, []);
+
+  async function corregir() {
+    setOcupado(editando.id);
+    try {
+      await apiPost('/api/reservas', { accion: 'corregir', ...editando });
+      toast('Reserva corregida');
+      setEditando(null);
+      cargar();
+    } catch (e) { toast('⚠️ ' + e.message); }
+    setOcupado(null);
+  }
+  async function confirmar(r) {
+    // La ventana del grupo se abre antes de esperar al servidor (si no, el navegador la bloquea)
+    const ventana = window.open('', '_blank');
+    setOcupado(r.id);
+    try {
+      const res = await apiPost('/api/reservas', { accion: 'confirmar', id: r.id });
+      if (ventana) ventana.location.href = linkGrupo(res.reserva); else window.open(linkGrupo(res.reserva), '_blank');
+      toast(res.whatsapp ? 'Reserva confirmada y avisada al cliente' : '⚠️ Reserva confirmada, pero WhatsApp no aceptó el aviso al cliente: escríbele a mano');
+      cargar();
+    } catch (e) {
+      if (ventana) ventana.close();
+      toast('⚠️ ' + e.message);
+    }
+    setOcupado(null);
+  }
+
+  if (!lista.length) return null;
+  return (
+    <div className="card" style={{ marginBottom: 14 }}>
+      <h3>📅 Reservas</h3>
+      {lista.map(r => {
+        const ed = editando && editando.id === r.id;
+        return (
+          <div key={r.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--line)' }}>
+            <div className="sumrow" style={{ border: 0, padding: 0 }}>
+              <span><b>{diaTxt(r.fecha)} · {hora24(r.hora)}</b> · {r.nombre} · 👥 {r.personas}</span>
+              <span className={'chip' + (r.estado === 'confirmada' ? ' pay' : '')}>{r.estado === 'confirmada' ? '✅ Confirmada' : 'Pendiente'}</span>
+            </div>
+            <div className="mute" style={{ fontSize: 12.5 }}>+{r.telefono}{r.observaciones ? ' · 📝 ' + r.observaciones : ''}</div>
+            {ed ? (
+              <div className="row" style={{ gap: 6, marginTop: 6, alignItems: 'center' }}>
+                <label className="mute" style={{ fontSize: 12.5 }}>👥</label>
+                <input className="inp" type="number" min={1} max={100} style={{ width: 80 }} value={editando.personas}
+                  onChange={e => setEditando({ ...editando, personas: e.target.value })} />
+                <label className="mute" style={{ fontSize: 12.5 }}>🕐</label>
+                <input className="inp" type="time" style={{ width: 120 }} value={editando.hora}
+                  onChange={e => setEditando({ ...editando, hora: e.target.value })} />
+                <button className="btn sm pri" disabled={ocupado === r.id} onClick={corregir}>Guardar</button>
+                <button className="btn sm" onClick={() => setEditando(null)}>Cancelar</button>
+              </div>
+            ) : (
+              <div className="row" style={{ gap: 6, marginTop: 6 }}>
+                {r.estado === 'pendiente' ? <>
+                  <button className="btn sm" onClick={() => setEditando({ id: r.id, personas: r.personas, hora: hora24(r.hora) })}>✏️ Corregir</button>
+                  <button className="btn sm ok" disabled={ocupado === r.id} onClick={() => confirmar(r)}>✅ Confirmar</button>
+                </> : (
+                  <a className="btn sm" href={linkGrupo(r)} target="_blank" rel="noreferrer">📲 Reenviar al grupo</a>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 function Detalle({ o, hacer }) {
